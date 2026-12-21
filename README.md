@@ -19,24 +19,154 @@ system audio ──► 16 kHz mono ──► Silero VAD ──► Whisper (slidi
   confirmed.
 * Capture, recognition and the UI run on separate threads, so the overlay never freezes.
 
-## Requirements
+## Quick start (Windows)
 
-* Windows 10/11, Python 3.9+, a few hundred MB of disk space for a model.
-* No GPU is needed. With an NVIDIA GPU (CUDA 12 and cuDNN 9 installed),
-  `--device cuda --compute-type float16` should allow larger models; this path is untested.
+These steps take about 10 minutes the first time. You type the commands into
+**PowerShell**: press the Windows key, type `PowerShell`, and press Enter.
 
-## Install
+### 1. What you need
+
+* **Windows 10 or 11, 64-bit**, on an Intel or AMD PC. Windows on ARM is not supported,
+  because the speech engine has no ARM build.
+* **Python 3.14, 64-bit** (3.10, 3.11, 3.12 and 3.13 also work).
+  > ⚠️ **Do not install Python 3.15** (the newest version on python.org). One of the required
+  > packages (onnxruntime) is not available for it yet, so installation fails. Python 3.9
+  > might work but is no longer maintained and is untested.
+
+  1. Open the [Python 3.14.11 download page](https://www.python.org/downloads/release/python-31411/)
+     and click **Windows installer (64-bit)**.
+  2. Run the installer, tick **"Add python.exe to PATH"** at the bottom of the first screen, and
+     click **Install Now**.
+  3. Close PowerShell and open a new one, then check the version:
+     ```powershell
+     python --version
+     ```
+     It must print `Python 3.10` to `Python 3.14`. If it prints another version, says the command
+     is not recognised, or opens the Microsoft Store, see
+     [Troubleshooting](#troubleshooting).
+* **Git**, to download the code: [git-scm.com/download/win](https://git-scm.com/download/win)
+  (the default options are fine). Without Git, you can use **Download ZIP** instead (step 2).
+* **About 1 GB of free disk space**, and **internet access during installation and the first
+  run**. After that, livecaption works offline.
+
+### 2. Download the code
 
 ```powershell
+cd $HOME
+git clone https://github.com/Balaganesh-git/livecaption
 cd livecaption
-python -m venv .venv
-.\.venv\Scripts\activate
-pip install -e .            # add ".[dev]" for the test dependencies
 ```
 
-If your pip is configured for a private package index, add `--index-url https://pypi.org/simple`.
+This creates the folder `livecaption` in your user folder (for example `C:\Users\you\livecaption`).
+
+*Without Git:* open https://github.com/Balaganesh-git/livecaption, click the green **Code**
+button, then **Download ZIP**. Right-click the ZIP and choose **Extract All**. In PowerShell,
+`cd` into the extracted folder that contains `README.md`. It is called `livecaption-main`, and
+Windows may nest it one level deeper. Tip: type `cd `, then drag the folder from File Explorer
+into the PowerShell window and press Enter. Use that folder wherever this guide says
+`$HOME\livecaption`.
+
+### 3. Install (one time)
+
+> 🏢 **Work computer?** If your company configures pip to use its own package server (for
+> example Artifactory), the install stops with `User for <server>:` or `EOFError`. Prevent this
+> by first running the following line in the **same** PowerShell window. It only affects that
+> window.
+> ```powershell
+> $env:PIP_INDEX_URL = "https://pypi.org/simple"
+> ```
+
+In the `livecaption` folder, run these three commands one after another:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -e .
+```
+
+1. The first command creates a private Python environment in the `.venv` subfolder, so nothing is
+   installed system-wide.
+2. The second updates pip, Python's installer.
+3. The third installs livecaption and its components. This downloads a few hundred MB and takes a
+   few minutes.
+
+Check that it worked:
+
+```powershell
+.\.venv\Scripts\livecaption.exe --help
+```
+
+### 4. Test it (recommended)
+
+```powershell
+.\.venv\Scripts\livecaption.exe --file tests\data\speech_en.wav --console
+```
+
+* **Model download:** the first run downloads the speech model (about 145 MB, a minute or two).
+* **What you should see:** captions at the bottom of the screen. The terminal prints:
+  ```
+  The quick brown fox jumps over the lazy dog.
+  Live captions make videos much easier to follow.
+  Today the weather is sunny and warm, so we are going to the beach.
+  ```
+* **When it finishes:** the captions disappear and livecaption exits by itself a few seconds after
+  the clip ends.
+
+### 5. Caption a video
+
+1. In PowerShell, in the `livecaption` folder, run:
+   ```powershell
+   .\.venv\Scripts\livecaption.exe
+   ```
+2. Wait for `Captioning ... Press Ctrl+C to stop.`
+3. Play a video in any player (VLC, Media Player, a browser, ...). Captions appear at the bottom of
+   the screen, about two seconds behind the speech. Windowed and normal full-screen playback both
+   work. The captions ignore the mouse, so you can keep using the player underneath.
+4. **To stop**, click the PowerShell window and press **Ctrl+C**.
+
+### Starting it again later
+
+Open PowerShell and run:
+
+```powershell
+cd $HOME\livecaption
+.\.venv\Scripts\livecaption.exe
+```
+
+You can add options such as `--lang de` or `--translate` (see [Usage](#usage)).
+
+*Optional:* after running `.\.venv\Scripts\Activate.ps1`, you can type just `livecaption` in that
+window. If PowerShell says *"running scripts is disabled on this system"*, either keep using the
+full `.\.venv\Scripts\livecaption.exe` path, or first run
+`Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`, which affects only the current
+window.
+
+### Updating
+
+```powershell
+cd $HOME\livecaption
+git pull
+.\.venv\Scripts\python.exe -m pip install -e .
+```
+
+On a work computer, set `$env:PIP_INDEX_URL` first, as in step 3. If you used the ZIP download,
+download and extract the new ZIP, then repeat step 3.
+
+### Uninstalling
+
+Delete the `livecaption` folder. Downloaded models are stored in
+`%LOCALAPPDATA%\livecaption` and, if Hugging Face was used, in `%USERPROFILE%\.cache\huggingface`.
+
+### GPU
+
+No GPU is needed. With an NVIDIA GPU (CUDA 12 and cuDNN 9 installed),
+`--device cuda --compute-type float16` should allow larger models; this path is untested.
 
 ## Usage
+
+The examples below assume the environment is activated (see
+[Starting it again later](#starting-it-again-later)). Otherwise, write
+`.\.venv\Scripts\livecaption.exe` instead of `livecaption`.
 
 Start a video in any player, then run:
 
@@ -103,8 +233,60 @@ directory.
 
 ## Troubleshooting
 
+### `pip install` asks `User for artifactory-…:` or fails with `EOFError` (company package server)
+
+```
+  Installing build dependencies: finished with status 'error'
+  ...
+  User for artifactory-ehv.ta.philips.com: ERROR: Exception:
+  ...
+  EOFError: EOF when reading a line
+```
+
+Your computer's pip is configured (for example through the `PIP_CONFIG_FILE` environment
+variable or a `pip.ini` file) to download packages from a company server that requires a login.
+In the **same** PowerShell window, tell pip to use the public Python Package Index, then run the
+failed command again:
+
+```powershell
+$env:PIP_INDEX_URL = "https://pypi.org/simple"
+.\.venv\Scripts\python.exe -m pip install -e .
+```
+
+This lasts only until the window is closed and does not change your company settings. In
+Command Prompt (cmd), use `set PIP_INDEX_URL=https://pypi.org/simple` instead. If pypi.org
+itself is blocked on your network, ask your IT department.
+
+### `python` is not recognised, opens the Microsoft Store, or shows the wrong version
+
+* Python is missing, or "Add python.exe to PATH" was not ticked. Re-run the Python installer:
+  choose **Modify**, then tick **Add Python to environment variables**. Then open a **new**
+  PowerShell window.
+* If another Python (for example Anaconda) comes first, create the environment with the full path
+  of Python 3.14. For a default install, that is:
+  ```powershell
+  & "$env:LOCALAPPDATA\Programs\Python\Python314\python.exe" -m venv .venv
+  ```
+  Then continue with the other commands of step 3. They use `.venv`, so they are not affected.
+
+### `requires a different Python: 3.15...` or `ResolutionImpossible` during install
+
+The environment was created with an unsupported Python version, such as 3.15. Install Python 3.14
+(see step 1). Then delete the `.venv` folder and repeat step 3, creating the environment with
+Python 3.14 as described in the previous item.
+
+### `DLL load failed while importing ...` when starting
+
+Install the latest
+[Microsoft Visual C++ Redistributable (x64)](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist).
+
+### Other problems
+
 * **No captions:** make sure the audio plays on the default output device, or pick the
   device with `--list-devices` / `--audio-device`. Run with `-v` to see recognition timings.
+* **The model download fails:** livecaption tries Hugging Face first and then OpenAI's
+  server. Both need internet access the first time. On a restricted network, check the error
+  message and see [Models](#models).
 * **Crash on start with Conda/Miniforge Python:** these distributions ship an old
   `msvcp140.dll` that crashes CTranslate2. livecaption works around this automatically by
   loading the newer system copy. If you still see crashes, install the latest
@@ -113,9 +295,9 @@ directory.
 ## Development
 
 ```powershell
-pip install -e ".[dev]"
-pytest -m "not slow"   # fast unit tests (streaming logic, layout, overlay rendering, ...)
-pytest                 # also end-to-end tests with a real model (LIVECAPTION_TEST_MODEL, default base)
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe -m pytest -m "not slow"   # fast unit tests (streaming logic, layout, overlay rendering, ...)
+.\.venv\Scripts\python.exe -m pytest                 # also end-to-end tests with a real model (LIVECAPTION_TEST_MODEL, default base)
 ```
 
 Layout:
