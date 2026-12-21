@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "livecaption"
+version = "0.1.0"
+description = "Live, YouTube-style subtitles for any audio playing on your PC (offline, faster-whisper)."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+dependencies = [
+    "faster-whisper>=1.1",
+    "numpy>=1.23",
+    "soxr>=0.3",
+    "PySide6-Essentials>=6.5",
+    "PyAudioWPatch>=0.2.12; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+livecaption = "livecaption.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "slow: needs a Whisper model (downloads/converts one on first use)",
+]

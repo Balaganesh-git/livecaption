@@ -1,0 +1,20 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+
+# Models, checkpoints and media that must not be committed
+/models/
+*.pt
+*.bin
+*.ogg
+*.mp3
+*.mp4
+*.mkv
+*.png
+*.wav
+!tests/data/speech_en.wav

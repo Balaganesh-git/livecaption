@@ -1,0 +1,1 @@
+"""Caption overlay (PySide6)."""
