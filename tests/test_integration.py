@@ -32,9 +32,11 @@ def engine():
 
 
 def test_engine_detects_language_and_word_times(engine, speech_wav):
-    from faster_whisper import decode_audio
+    import numpy as np
 
-    audio = decode_audio(str(speech_wav))
+    from livecaption.audio.file import iter_file_audio
+
+    audio = np.concatenate(list(iter_file_audio(str(speech_wav))))
     result = engine.transcribe(audio)
     assert result.language == "en" and result.language_probability > 0.9
     assert similarity("".join(w.text for w in result.words), EXPECTED) > 0.9

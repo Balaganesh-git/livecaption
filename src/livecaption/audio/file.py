@@ -13,14 +13,22 @@ from livecaption import SAMPLE_RATE
 from livecaption.audio.base import AudioCallback, AudioSource
 
 
+def _open_container(path: str):
+    import av
+
+    try:
+        return av.open(path, metadata_errors="ignore")
+    except TypeError:  # PyAV >= 19 no longer accepts this option
+        return av.open(path)
+
+
 def iter_file_audio(path: str, chunk_s: float = 0.1) -> Iterator[np.ndarray]:
     """Yield 16 kHz mono float32 chunks of the first audio stream of ``path``."""
-    import av
     from av.audio.resampler import AudioResampler
 
     chunk = int(chunk_s * SAMPLE_RATE)
     pending = np.zeros(0, dtype=np.float32)
-    with av.open(str(path), metadata_errors="ignore") as container:
+    with _open_container(str(path)) as container:
         stream = next((s for s in container.streams if s.type == "audio"), None)
         if stream is None:
             raise ValueError(f"{path} has no audio stream")
